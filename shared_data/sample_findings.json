@@ -1,0 +1,42 @@
+[
+  {
+    "rule_id": "DB-01",
+    "title": "Elevated roles",
+    "status": "PASS",
+    "severity": "HIGH",
+    "evidence": "Elevated roles: ['postgres']",
+    "remediation": "-"
+  },
+  {
+    "rule_id": "DB-02",
+    "title": "Password hashing",
+    "status": "PASS",
+    "severity": "HIGH",
+    "evidence": "password_encryption = scram-sha-256 (expected one of ['scram-sha-256'])",
+    "remediation": "-"
+  },
+  {
+    "rule_id": "DB-03",
+    "title": "SSL enabled",
+    "status": "FAIL",
+    "severity": "HIGH",
+    "evidence": "ssl = off (expected one of ['on'])",
+    "remediation": "Enable ssl in postgresql.conf and restart"
+  },
+  {
+    "rule_id": "DB-04",
+    "title": "Connection logging",
+    "status": "FAIL",
+    "severity": "MEDIUM",
+    "evidence": "log_connections = off (expected one of ['on'])",
+    "remediation": "Set log_connections = on"
+  },
+  {
+    "rule_id": "DB-05",
+    "title": "Statement logging",
+    "status": "FAIL",
+    "severity": "MEDIUM",
+    "evidence": "log_statement = none (expected one of ['ddl', 'mod', 'all'])",
+    "remediation": "Set log_statement to at least 'ddl'"
+  }
+]
