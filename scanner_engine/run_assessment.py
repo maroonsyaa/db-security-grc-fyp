@@ -1,34 +1,39 @@
+﻿"""Collect and evaluate PostgreSQL security evidence."""
+
 import json
-from dataclasses import asdict
 from pathlib import Path
 
-import psycopg
-from dotenv import load_dotenv
+if __package__:
+    from .collector import collect_postgresql_evidence
+    from .rules.postgresql_checks import evaluate_postgresql
+else:
+    from collector import collect_postgresql_evidence
+    from rules.postgresql_checks import evaluate_postgresql
 
-from rules.checks import check_elevated_roles, check_setting
 
-load_dotenv()
+def main():
+    project_root = Path(__file__).resolve().parents[1]
+    policy_path = project_root / "approved_roles.json"
 
-with psycopg.connect() as conn:
-    findings = [
-        check_elevated_roles(conn),
-        check_setting(conn, "DB-02", "Password hashing", "password_encryption",
-                      ["scram-sha-256"], "HIGH",
-                      "Set password_encryption = 'scram-sha-256'"),
-        check_setting(conn, "DB-03", "SSL enabled", "ssl",
-                      ["on"], "HIGH",
-                      "Enable ssl in postgresql.conf and restart"),
-        check_setting(conn, "DB-04", "Connection logging", "log_connections",
-                      ["on"], "MEDIUM",
-                      "Set log_connections = on"),
-        check_setting(conn, "DB-05", "Statement logging", "log_statement",
-                      ["ddl", "mod", "all"], "MEDIUM",
-                      "Set log_statement to at least 'ddl'"),
-    ]
+    collection = collect_postgresql_evidence()
+    report = evaluate_postgresql(collection, policy_path)
 
-for f in findings:
-    print(f"{f.rule_id}  {f.status:<17} {f.severity:<7} {f.evidence}")
+    run_id = report["run"]["run_id"]
+    output = project_root / "shared_data" / f"postgresql_findings_{run_id}.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
 
-out_path = Path(__file__).resolve().parent.parent / "shared_data" / "sample_findings.json"
-out_path.write_text(json.dumps([asdict(f) for f in findings], indent=2))
-print(f"\nSaved {out_path}")
+    payload = json.dumps(report, indent=2)
+    output.write_text(payload + "\n", encoding="utf-8")
+
+    for item in report["findings"]:
+        print(f"{item['rule_id']}  {item['status']:<8} {item['reason']}")
+
+    print(f"\nRun status: {report['run']['status']}")
+    print(f"Saved: {output}")
+
+    return 0 if report["run"]["status"] == "COMPLETE" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
