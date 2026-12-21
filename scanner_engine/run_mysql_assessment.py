@@ -1,10 +1,12 @@
 """Step 13. Save raw evidence and findings with a shared ID."""
 import argparse
 if __package__:
+    from .schema import standardise_report
     from . import mysql_session as lab
     from .mysql_collector import collect_mysql_evidence
     from .rules.mysql_checks import evaluate_mysql
 else:
+    from schema import standardise_report
     import mysql_session as lab
     from mysql_collector import collect_mysql_evidence
     from rules.mysql_checks import evaluate_mysql
@@ -19,6 +21,7 @@ def main():
     lab.save(evidence, "evidence")
     result = evaluate_mysql(evidence, args.level)
     result["run"]["evaluated_at_utc"] = lab.now()      # record evaluation timesatamp for tracking
+    result = standardise_report(result, f"L{args.level}")
     for f in result["findings"]:
         print(f"{f['rule_id']}  {f['status']:<8} {f['reason']}")
     print("Run status:", result["run"]["status"])

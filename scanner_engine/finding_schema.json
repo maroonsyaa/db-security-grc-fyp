@@ -1,0 +1,344 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Module A findings report v1.0.0 (proposed integration contract)",
+  "description": "Schema shape. Enforce cross-field equality, outcome/collection consistency, run identity, unique rule IDs and profile semantics in application code.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "data_origin",
+    "run",
+    "findings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "data_origin": {
+      "enum": [
+        "LIVE",
+        "OFFLINE_REPLAY",
+        "SYNTHETIC"
+      ]
+    },
+    "run": {
+      "$ref": "#/$defs/run"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    }
+  },
+  "$defs": {
+    "run": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "catalogue_version",
+        "run_id",
+        "platform",
+        "profile",
+        "selected_profile",
+        "status",
+        "started_at_utc",
+        "finished_at_utc"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "catalogue_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "platform": {
+          "enum": [
+            "postgresql",
+            "mysql"
+          ]
+        },
+        "profile": {
+          "enum": [
+            "L1",
+            "L2"
+          ]
+        },
+        "selected_profile": {
+          "enum": [
+            "Level 1",
+            "Level 2"
+          ]
+        },
+        "status": {
+          "enum": [
+            "COMPLETE",
+            "INCOMPLETE"
+          ]
+        },
+        "started_at_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "\\+00:00$"
+        },
+        "finished_at_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "\\+00:00$"
+        },
+        "evaluated_at_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "\\+00:00$"
+        },
+        "server_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inspection_account": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "database": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tls_in_use": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "tls_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "transaction_read_only": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "severity_status": {
+          "const": "PROPOSED"
+        }
+      },
+      "additionalProperties": true
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "catalogue_version",
+        "run_id",
+        "platform",
+        "profile",
+        "rule_id",
+        "rule_profile",
+        "title",
+        "cis_item",
+        "benchmark",
+        "area",
+        "query",
+        "evidence_source",
+        "observed",
+        "expected",
+        "outcome",
+        "status",
+        "reason",
+        "collected_at_utc",
+        "collection_status",
+        "severity",
+        "severity_status"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0.0"
+        },
+        "catalogue_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "platform": {
+          "enum": [
+            "postgresql",
+            "mysql"
+          ]
+        },
+        "profile": {
+          "enum": [
+            "L1",
+            "L2"
+          ]
+        },
+        "rule_profile": {
+          "enum": [
+            "L1",
+            "L2"
+          ]
+        },
+        "rule_id": {
+          "type": "string",
+          "pattern": "^(PG|MY)-[0-9]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cis_item": {
+          "type": "string",
+          "minLength": 1
+        },
+        "benchmark": {
+          "type": "object",
+          "required": [
+            "name",
+            "version",
+            "item",
+            "profile",
+            "cis_assessment",
+            "relation"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "item": {
+              "type": "string",
+              "minLength": 1
+            },
+            "profile": {
+              "enum": [
+                "Level 1",
+                "Level 2"
+              ]
+            },
+            "cis_assessment": {
+              "enum": [
+                "Automated",
+                "Manual"
+              ]
+            },
+            "relation": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": true
+        },
+        "area": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence_source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observed": {
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "expected": {
+          "not": {
+            "type": "null"
+          }
+        },
+        "expected_display": {},
+        "outcome": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "UNKNOWN",
+            "N/A"
+          ]
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "UNKNOWN",
+            "N/A"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "collected_at_utc": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "\\+00:00$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "collection_status": {
+          "enum": [
+            "COLLECTED",
+            "UNKNOWN"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL"
+          ]
+        },
+        "severity_status": {
+          "const": "PROPOSED"
+        },
+        "server_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inspection_account": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}
