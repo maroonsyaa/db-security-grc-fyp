@@ -1,42 +1,232 @@
-[
-  {
-    "rule_id": "DB-01",
-    "title": "Elevated roles",
-    "status": "PASS",
-    "severity": "HIGH",
-    "evidence": "Elevated roles: ['postgres']",
-    "remediation": "-"
+{
+  "schema_version": "1.1.0",
+  "data_origin": "LIVE",
+  "run": {
+    "run_id": "7c16b9c4-e063-41fc-82ed-429edbcccc7e",
+    "platform": "postgresql",
+    "started_at_utc": "2026-12-28T16:42:00.932980+00:00",
+    "status": "COMPLETE",
+    "inspection_account": "dbsat_reader",
+    "database": "fyp_lab",
+    "server_version": "17.11",
+    "transaction_read_only": "on",
+    "tls_in_use": true,
+    "tls_version": "TLSv1.3",
+    "finished_at_utc": "2026-12-28T16:42:01.024833+00:00",
+    "iso_umbrella_mapping": {
+      "control": "A.8.9",
+      "review_status": "PROPOSED"
+    },
+    "approved_role_policy": {
+      "file": "approved_roles.json",
+      "version": "v1"
+    },
+    "schema_version": "1.1.0",
+    "catalogue_version": "1.0.1",
+    "profile": "L1",
+    "selected_profile": "Level 1",
+    "severity_status": "PROPOSED",
+    "target_name": "PG-Lab-Weak"
   },
-  {
-    "rule_id": "DB-02",
-    "title": "Password hashing",
-    "status": "PASS",
-    "severity": "HIGH",
-    "evidence": "password_encryption = scram-sha-256 (expected one of ['scram-sha-256'])",
-    "remediation": "-"
-  },
-  {
-    "rule_id": "DB-03",
-    "title": "SSL enabled",
-    "status": "FAIL",
-    "severity": "HIGH",
-    "evidence": "ssl = off (expected one of ['on'])",
-    "remediation": "Enable ssl in postgresql.conf and restart"
-  },
-  {
-    "rule_id": "DB-04",
-    "title": "Connection logging",
-    "status": "FAIL",
-    "severity": "MEDIUM",
-    "evidence": "log_connections = off (expected one of ['on'])",
-    "remediation": "Set log_connections = on"
-  },
-  {
-    "rule_id": "DB-05",
-    "title": "Statement logging",
-    "status": "FAIL",
-    "severity": "MEDIUM",
-    "evidence": "log_statement = none (expected one of ['ddl', 'mod', 'all'])",
-    "remediation": "Set log_statement to at least 'ddl'"
-  }
-]
+  "findings": [
+    {
+      "rule_id": "PG-01",
+      "title": "Connection logging",
+      "platform": "postgresql",
+      "server_version": "17.11",
+      "inspection_account": "dbsat_reader",
+      "run_id": "7c16b9c4-e063-41fc-82ed-429edbcccc7e",
+      "collected_at_utc": "2026-12-28T16:42:01.019678+00:00",
+      "benchmark": {
+        "name": "CIS PostgreSQL 17",
+        "version": "1.1.0",
+        "item": "3.1.20",
+        "profile": "Level 1",
+        "cis_assessment": "Automated",
+        "relation": "CIS-based check"
+      },
+      "area": "Logging and auditing",
+      "severity": "MEDIUM",
+      "expected": "on",
+      "evidence_source": "SHOW log_connections",
+      "observed": [
+        {
+          "log_connections": "off"
+        }
+      ],
+      "collection_status": "COLLECTED",
+      "status": "FAIL",
+      "reason": "log_connections = off; expected on.",
+      "schema_version": "1.1.0",
+      "catalogue_version": "1.0.1",
+      "profile": "L1",
+      "rule_profile": "L1",
+      "cis_item": "3.1.20",
+      "query": "SHOW log_connections",
+      "outcome": "FAIL",
+      "severity_status": "PROPOSED",
+      "expected_display": "on"
+    },
+    {
+      "rule_id": "PG-02",
+      "title": "TLS protocol floor",
+      "platform": "postgresql",
+      "server_version": "17.11",
+      "inspection_account": "dbsat_reader",
+      "run_id": "7c16b9c4-e063-41fc-82ed-429edbcccc7e",
+      "collected_at_utc": "2026-12-28T16:42:01.019859+00:00",
+      "benchmark": {
+        "name": "CIS PostgreSQL 17",
+        "version": "1.1.0",
+        "item": "6.9",
+        "profile": "Level 1",
+        "cis_assessment": "Automated",
+        "relation": "CIS-based check"
+      },
+      "area": "Encryption in transit and at rest",
+      "severity": "MEDIUM",
+      "expected": [
+        "TLSv1.2",
+        "TLSv1.3"
+      ],
+      "evidence_source": "SHOW ssl_min_protocol_version",
+      "observed": [
+        {
+          "ssl_min_protocol_version": "TLSv1.2"
+        }
+      ],
+      "collection_status": "COLLECTED",
+      "depends_on": "PG-05",
+      "status": "PASS",
+      "reason": "Configured minimum TLSv1.2 meets the requirement; TLSv1.3 is preferred. This is not the negotiated session TLS.",
+      "preferred_met": false,
+      "schema_version": "1.1.0",
+      "catalogue_version": "1.0.1",
+      "profile": "L1",
+      "rule_profile": "L1",
+      "cis_item": "6.9",
+      "query": "SHOW ssl_min_protocol_version",
+      "outcome": "PASS",
+      "severity_status": "PROPOSED",
+      "expected_display": [
+        "TLSv1.2",
+        "TLSv1.3"
+      ]
+    },
+    {
+      "rule_id": "PG-03",
+      "title": "Superusers on the approved list",
+      "platform": "postgresql",
+      "server_version": "17.11",
+      "inspection_account": "dbsat_reader",
+      "run_id": "7c16b9c4-e063-41fc-82ed-429edbcccc7e",
+      "collected_at_utc": "2026-12-28T16:42:01.023323+00:00",
+      "benchmark": {
+        "name": "CIS PostgreSQL 17",
+        "version": "1.1.0",
+        "item": "4.3",
+        "profile": "Level 1",
+        "cis_assessment": "Manual",
+        "relation": "CIS-informed project rule"
+      },
+      "area": "Privileges and access control",
+      "severity": "HIGH",
+      "expected": "Every superuser is on the approved list",
+      "evidence_source": "SELECT rolname\n        FROM pg_roles\n        WHERE rolsuper\n        ORDER BY rolname",
+      "observed": [
+        {
+          "rolname": "postgres"
+        }
+      ],
+      "collection_status": "COLLECTED",
+      "approved_list_version": "v1",
+      "status": "PASS",
+      "reason": "All observed roles are on the approved list.",
+      "unapproved_roles": [],
+      "schema_version": "1.1.0",
+      "catalogue_version": "1.0.1",
+      "profile": "L1",
+      "rule_profile": "L1",
+      "cis_item": "4.3",
+      "query": "SELECT rolname\n        FROM pg_roles\n        WHERE rolsuper\n        ORDER BY rolname",
+      "outcome": "PASS",
+      "severity_status": "PROPOSED",
+      "expected_display": "Every superuser is on the approved list"
+    },
+    {
+      "rule_id": "PG-04",
+      "title": "Elevated non-superuser roles",
+      "platform": "postgresql",
+      "server_version": "17.11",
+      "inspection_account": "dbsat_reader",
+      "run_id": "7c16b9c4-e063-41fc-82ed-429edbcccc7e",
+      "collected_at_utc": "2026-12-28T16:42:01.024303+00:00",
+      "benchmark": {
+        "name": "CIS PostgreSQL 17",
+        "version": "1.1.0",
+        "item": "4.3",
+        "profile": "Level 1",
+        "cis_assessment": "Manual",
+        "relation": "CIS-informed project rule"
+      },
+      "area": "Privileges and access control",
+      "severity": "HIGH",
+      "expected": "Every observed elevated role is on the approved list",
+      "evidence_source": "SELECT rolname, rolcreaterole, rolcreatedb,\n               rolreplication, rolbypassrls\n        FROM pg_roles\n        WHERE NOT rolsuper\n          AND LEFT(rolname, 3) <> 'pg_'\n          AND (rolcreaterole OR rolcreatedb\n               OR rolreplication OR rolbypassrls)\n        ORDER BY rolname",
+      "observed": [],
+      "collection_status": "COLLECTED",
+      "approved_list_version": "v1",
+      "status": "PASS",
+      "reason": "All observed roles are on the approved list.",
+      "unapproved_roles": [],
+      "schema_version": "1.1.0",
+      "catalogue_version": "1.0.1",
+      "profile": "L1",
+      "rule_profile": "L1",
+      "cis_item": "4.3",
+      "query": "SELECT rolname, rolcreaterole, rolcreatedb,\n               rolreplication, rolbypassrls\n        FROM pg_roles\n        WHERE NOT rolsuper\n          AND LEFT(rolname, 3) <> 'pg_'\n          AND (rolcreaterole OR rolcreatedb\n               OR rolreplication OR rolbypassrls)\n        ORDER BY rolname",
+      "outcome": "PASS",
+      "severity_status": "PROPOSED",
+      "expected_display": "Every observed elevated role is on the approved list"
+    },
+    {
+      "rule_id": "PG-05",
+      "title": "TLS enabled",
+      "platform": "postgresql",
+      "server_version": "17.11",
+      "inspection_account": "dbsat_reader",
+      "run_id": "7c16b9c4-e063-41fc-82ed-429edbcccc7e",
+      "collected_at_utc": "2026-12-28T16:42:01.024578+00:00",
+      "benchmark": {
+        "name": "CIS PostgreSQL 17",
+        "version": "1.1.0",
+        "item": "6.8",
+        "profile": "Level 1",
+        "cis_assessment": "Automated",
+        "relation": "CIS-based check"
+      },
+      "area": "Encryption in transit and at rest",
+      "severity": "HIGH",
+      "expected": "on",
+      "evidence_source": "SHOW ssl",
+      "observed": [
+        {
+          "ssl": "on"
+        }
+      ],
+      "collection_status": "COLLECTED",
+      "coverage": "CIS 6.8 step 1 only (server TLS setting)",
+      "status": "PASS",
+      "reason": "ssl = on; expected on.",
+      "schema_version": "1.1.0",
+      "catalogue_version": "1.0.1",
+      "profile": "L1",
+      "rule_profile": "L1",
+      "cis_item": "6.8",
+      "query": "SHOW ssl",
+      "outcome": "PASS",
+      "severity_status": "PROPOSED",
+      "expected_display": "on"
+    }
+  ]
+}
