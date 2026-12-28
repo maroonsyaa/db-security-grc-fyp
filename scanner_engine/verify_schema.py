@@ -36,7 +36,7 @@ def verify():
                  "observed": f["observed"], "collection_status": f["collection_status"],
                  "collected_at_utc": f["collected_at_utc"]} for f in pg["findings"]]
     pg_eval = evaluate_postgresql({"run": pg["run"], "evidence": evidence}, ROOT / "approved_roles.json")
-    outputs = [("PostgreSQL L1", standardise_report(pg_eval, "L1", "OFFLINE_REPLAY"),
+    outputs = [("PostgreSQL L1", standardise_report(pg_eval, "L1", "OFFLINE_REPLAY", "Offline-Replay"),
                 ["FAIL","PASS","PASS","PASS","PASS"])]
     for level, rid, expected in [
         (1,"1b8a1b65-8f3f-4b7d-ac93-2cd80c4ae3ba",["PASS","FAIL","N/A"]),
@@ -44,12 +44,13 @@ def verify():
     ]:
         evidence_report = read(f"mysql_evidence_{rid}.json")
         evaluated = evaluate_mysql(evidence_report, level)
-        outputs.append((f"MySQL L{level}", standardise_report(evaluated, f"L{level}", "OFFLINE_REPLAY"), expected))
+        outputs.append((f"MySQL L{level}", standardise_report(evaluated, f"L{level}", "OFFLINE_REPLAY", "Offline-Replay"), expected))
     catalogue = load_catalogue()
     rules = {r["rule_id"]:r for r in catalogue["rules"]}
     for label, report, expected in outputs:
         assert report["schema_version"] == SCHEMA_VERSION
         assert report["data_origin"] == "OFFLINE_REPLAY"
+        assert report["run"]["target_name"] == "Offline-Replay"
         assert report["run"]["catalogue_version"] == catalogue["catalogue_version"]
         assert [f["outcome"] for f in report["findings"]] == expected
         for f in report["findings"]:
@@ -73,7 +74,7 @@ def verify():
     incomplete = deepcopy(pg["run"])
     incomplete["status"] = "INCOMPLETE"
     result = evaluate_postgresql({"run": incomplete, "evidence": []}, ROOT / "approved_roles.json")
-    converted = standardise_report(result, "L1", "OFFLINE_REPLAY")
+    converted = standardise_report(result, "L1", "OFFLINE_REPLAY", "Offline-Replay")
     assert len(converted["findings"]) == 5
     assert all(f["outcome"] == "UNKNOWN" and f["collected_at_utc"] is None
                and f["query"] is None for f in converted["findings"])
@@ -86,7 +87,9 @@ def verify():
     bad = deepcopy(sample); bad["findings"][0]["collection_status"] = "UNKNOWN"; reject(bad,"uncollected FAIL")
     bad = deepcopy(sample); bad["findings"][0]["run_id"] = "different"; reject(bad,"run mismatch")
     bad = deepcopy(outputs[1][1]); bad["findings"][2].update(outcome="PASS",status="PASS"); reject(bad,"L2 under L1")
-    print("Six malformed or inconsistent reports rejected - PASS")
+    bad = deepcopy(sample); bad["run"].pop("target_name"); reject(bad,"missing target name")
+    bad = deepcopy(sample); bad["run"]["target_name"] = "192.168.1.10"; reject(bad,"IP as target name")
+    print("Eight malformed or inconsistent reports rejected - PASS")
     print("STEP 15 OFFLINE VERIFICATION: PASS (no live scan; archived JSON unchanged)")
 
 

@@ -1,20 +1,21 @@
-"""Shared Module A findings contract (schema 1.0.0). No database access here."""
+"""Shared Module A findings contract (schema 1.1.0). No database access here."""
 from copy import deepcopy
 from datetime import datetime, timezone
 from uuid import UUID
 import json
+import re
 
 if __package__:
     from .rules.catalogue import load_catalogue, benchmark_metadata
 else:
     from rules.catalogue import load_catalogue, benchmark_metadata
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 OUTCOMES = ("PASS", "FAIL", "UNKNOWN", "N/A")
 PLATFORMS = ("postgresql", "mysql")
 PROFILES = ("L1", "L2")
 ORIGINS = ("LIVE", "OFFLINE_REPLAY", "SYNTHETIC")
-SEVERITIES = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
+SEVERITIES = ("LOW", "MEDIUM", "HIGH")
 REQUIRED_FINDING = (
     "schema_version", "catalogue_version", "run_id", "platform", "profile",
     "rule_id", "rule_profile", "title", "cis_item", "benchmark", "area",
@@ -26,6 +27,14 @@ REQUIRED_FINDING = (
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def check_target_name(value):
+    """Accept a simple label only: no spaces, dots or @, so no IP or email."""
+    require(isinstance(value, str) and
+            re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", value) is not None,
+            "Target name must use only letters, numbers, - or _")
+    return value
 
 
 def utc_timestamp(value):
@@ -48,8 +57,10 @@ def validate_report(report):
     findings = report.get("findings")
     require(isinstance(run, dict) and isinstance(findings, list), "Missing run or findings")
     for k in ("schema_version", "catalogue_version", "run_id", "platform",
-              "profile", "selected_profile", "status", "started_at_utc", "finished_at_utc"):
+              "profile", "selected_profile", "status", "started_at_utc", "finished_at_utc",
+              "target_name"):
         require(k in run, f"Missing run field: {k}")
+    check_target_name(run["target_name"])
     require(run["schema_version"] == SCHEMA_VERSION, "Run schema version mismatch")
     require(isinstance(run["catalogue_version"], str) and bool(run["catalogue_version"]),
             "Missing catalogue version")
@@ -112,7 +123,7 @@ def validate_report(report):
     return report
 
 
-def standardise_report(source, profile, data_origin="LIVE"):
+def standardise_report(source, profile, data_origin="LIVE", target_name=None):
     """Normalise evaluated findings without changing any completed decision."""
     require(profile in PROFILES, "Select L1 or L2")
     require(data_origin in ("LIVE", "OFFLINE_REPLAY"), "Unsupported evaluator origin")
@@ -132,7 +143,8 @@ def standardise_report(source, profile, data_origin="LIVE"):
     if run["status"] == "COMPLETE":
         require(set(items) == set(definitions), "Complete run is missing active findings")
     run.update(schema_version=SCHEMA_VERSION, catalogue_version=version, profile=profile,
-               selected_profile=f"Level {profile[1:]}", severity_status="PROPOSED")
+               selected_profile=f"Level {profile[1:]}", severity_status="PROPOSED",
+               target_name=check_target_name(target_name))
     for k in tuple(run):
         if k.endswith("_at_utc"):
             run[k] = utc_timestamp(run[k])

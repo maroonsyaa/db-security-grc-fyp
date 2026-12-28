@@ -1,26 +1,34 @@
 """Collect and evaluate PostgreSQL security evidence."""
 
+import argparse
 import json
 from pathlib import Path
 
 if __package__:
-    from .schema import standardise_report
+    from .schema import check_target_name, standardise_report
     from .collector import collect_postgresql_evidence
     from .rules.postgresql_checks import evaluate_postgresql
 else:
-    from schema import standardise_report
+    from schema import check_target_name, standardise_report
     from collector import collect_postgresql_evidence
     from rules.postgresql_checks import evaluate_postgresql
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--target-name", type=check_target_name, required=True)
+    args = parser.parse_args()
+    return run(args.target_name)
+
+
+def run(target_name):
     project_root = Path(__file__).resolve().parents[1]
     policy_path = project_root / "approved_roles.json"
 
     collection = collect_postgresql_evidence()
     report = evaluate_postgresql(collection, policy_path)
 
-    report = standardise_report(report, "L1")
+    report = standardise_report(report, "L1", target_name=target_name)
     run_id = report["run"]["run_id"]
     output = project_root / "shared_data" / f"postgresql_findings_{run_id}.json"
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -40,4 +48,3 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Module A findings report v1.0.0 (proposed integration contract)",
+  "title": "Module A findings report v1.1.0 (proposed integration contract)",
   "description": "Schema shape. Enforce cross-field equality, outcome/collection consistency, run identity, unique rule IDs and profile semantics in application code.",
   "type": "object",
   "required": [
@@ -11,7 +11,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "1.0.0"
+      "const": "1.1.0"
     },
     "data_origin": {
       "enum": [
@@ -30,10 +30,11 @@
       }
     }
   },
-  "$defs": {
+    "$defs": {
     "run": {
       "type": "object",
       "required": [
+        "target_name",
         "schema_version",
         "catalogue_version",
         "run_id",
@@ -45,8 +46,12 @@
         "finished_at_utc"
       ],
       "properties": {
+        "target_name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+        },
         "schema_version": {
-          "const": "1.0.0"
+          "const": "1.1.0"
         },
         "catalogue_version": {
           "type": "string",
@@ -165,7 +170,7 @@
       ],
       "properties": {
         "schema_version": {
-          "const": "1.0.0"
+          "const": "1.1.0"
         },
         "catalogue_version": {
           "type": "string",
@@ -317,8 +322,7 @@
           "enum": [
             "LOW",
             "MEDIUM",
-            "HIGH",
-            "CRITICAL"
+            "HIGH"
           ]
         },
         "severity_status": {
