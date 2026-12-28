@@ -16,12 +16,16 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--level", type=int, choices=(1, 2), required=True)
     args = parser.parse_args()
+    return run(args.level)
+
+
+def run(level):
     evidence = collect_mysql_evidence()
-    evidence["run"]["selected_profile"] = f"Level {args.level}"
+    evidence["run"]["selected_profile"] = f"Level {level}"
     lab.save(evidence, "evidence")
-    result = evaluate_mysql(evidence, args.level)
-    result["run"]["evaluated_at_utc"] = lab.now()      # record evaluation timesatamp for tracking
-    result = standardise_report(result, f"L{args.level}")
+    result = evaluate_mysql(evidence, level)
+    result["run"]["evaluated_at_utc"] = lab.now()  # record evaluation timestamp for tracking
+    result = standardise_report(result, f"L{level}")
     for f in result["findings"]:
         print(f"{f['rule_id']}  {f['status']:<8} {f['reason']}")
     print("Run status:", result["run"]["status"])
