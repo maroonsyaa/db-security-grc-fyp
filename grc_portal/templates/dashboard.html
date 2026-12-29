@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard | DB Security GRC</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <div class="brand">DB Security GRC</div>
+
+        <div class="brand-description">
+            Automated Database Security Assessment
+            and Compliance Mapping System
+        </div>
+
+        <nav class="navigation">
+
+            <a href="{{ url_for('home') }}"
+               class="nav-item">
+                New Assessment
+            </a>
+
+            <a href="{{ url_for('dashboard') }}"
+               class="nav-item active"
+               aria-current="page">
+                Dashboard
+            </a>
+
+            <span class="nav-item disabled">
+                Security Findings
+            </span>
+
+            <span class="nav-item disabled">
+                Compliance Mapping
+            </span>
+
+            <span class="nav-item disabled">
+                Risk Assessment
+            </span>
+
+            <span class="nav-item disabled">
+                Remediation
+            </span>
+
+            <span class="nav-item disabled">
+                Assessment History
+            </span>
+
+            <span class="nav-item disabled">
+                Reports
+            </span>
+
+        </nav>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="page-header">
+
+            <h1>Assessment Dashboard</h1>
+
+            <p>
+                Review the security assessment results
+                of the current database target.
+            </p>
+
+        </header>
+
+        {% if summary %}
+
+        <section class="result-panel">
+
+            <div class="dashboard-heading">
+
+                <div>
+                    <h2>{{ summary.target_name }}</h2>
+
+                    <p class="dashboard-metadata">
+                        {{ summary.platform | upper }}
+                        &middot;
+                        {{ summary.profile }}
+                    </p>
+                </div>
+
+                <span class="run-badge
+                    {{ 'run-complete'
+                       if summary.run_status == 'COMPLETE'
+                       else 'run-incomplete' }}">
+
+                    {{ summary.run_status }}
+
+                </span>
+
+            </div>
+
+            <div class="dashboard-stats">
+
+                <div class="dashboard-stat">
+                    <span>Total Checks</span>
+                    <strong>{{ summary.total }}</strong>
+                </div>
+
+                <div class="dashboard-stat">
+                    <span>Passed</span>
+                    <strong class="stat-pass">
+                        {{ summary.passed }}
+                    </strong>
+                </div>
+
+                <div class="dashboard-stat">
+                    <span>Failed</span>
+                    <strong class="stat-fail">
+                        {{ summary.failed }}
+                    </strong>
+                </div>
+
+                <div class="dashboard-stat">
+                    <span>Unknown</span>
+                    <strong class="stat-unknown">
+                        {{ summary.unknown }}
+                    </strong>
+                </div>
+
+                <div class="dashboard-stat">
+                    <span>Not Applicable</span>
+                    <strong>
+                        {{ summary.not_applicable }}
+                    </strong>
+                </div>
+
+            </div>
+
+        </section>
+
+        <div class="dashboard-chart-grid">
+
+            <section class="result-panel chart-panel">
+
+                <h2>Finding Status Distribution</h2>
+
+                {% if summary.total > 0 %}
+
+                <div class="status-donut"
+                    style="
+                        --pass-end: {{ status_ends[0] }}%;
+                        --fail-end: {{ status_ends[1] }}%;
+                        --unknown-end: {{ status_ends[2] }}%;
+                    ">
+
+                    <div class="donut-center">
+
+                        <strong>{{ summary.total }}</strong>
+                        <span>Total Checks</span>
+
+                    </div>
+
+                </div>
+
+                {% else %}
+
+                <p class="chart-empty">
+                    No findings are available.
+                </p>
+
+                {% endif %}
+
+                <div class="chart-legend">
+
+                    {% for item in status_distribution %}
+
+                    <div class="legend-item">
+
+                        <span class="legend-dot
+                                    legend-{{ item.css_class }}">
+                        </span>
+
+                        <span>{{ item.label }}</span>
+
+                        <strong>
+                            {{ item.count }}
+                            ({{ item.percentage }}%)
+                        </strong>
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </section>
+
+
+            <section class="result-panel chart-panel">
+
+                <h2>Failed Findings by Proposed Severity</h2>
+
+                <p class="chart-description">
+                    Distribution of failed security checks
+                    according to proposed severity.
+                </p>
+
+                {% for item in severity_distribution %}
+
+                <div class="severity-chart-row">
+
+                    <div class="severity-label">
+
+                        <span>{{ item.label }}</span>
+                        <strong>{{ item.count }}</strong>
+
+                    </div>
+
+                    <div class="severity-track">
+
+                        <div class="severity-fill
+                                    severity-{{ item.css_class }}"
+                            style="width: {{ item.percentage }}%;">
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
+                {% if summary.failed == 0 %}
+
+                <p class="chart-empty">
+                    No failed checks were reported.
+                </p>
+
+                {% endif %}
+
+            </section>
+
+        </div>
+
+        <section class="result-panel attention-panel">
+
+            <div class="attention-heading">
+
+                <h2>Findings Requiring Attention</h2>
+
+                <span class="attention-count">
+                    {{ attention_findings | length }} findings
+                </span>
+
+            </div>
+
+            <p class="chart-description">
+                Failed checks and checks that require
+                further evidence verification.
+            </p>
+
+            {% if attention_findings %}
+
+            <div class="attention-table-wrapper">
+
+                <table class="attention-table">
+
+                    <thead>
+                        <tr>
+                            <th>Rule ID</th>
+                            <th>Security Check</th>
+                            <th>Proposed Severity</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in attention_findings %}
+
+                        <tr>
+                            <td>{{ item.rule_id }}</td>
+
+                            <td>{{ item.title }}</td>
+
+                            <td>
+                                <span class="attention-badge
+                                            severity-badge-{{ item.severity | lower }}">
+
+                                    {{ item.severity }}
+
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="attention-badge
+                                            finding-badge-{{ item.status | lower }}">
+
+                                    {{ item.status }}
+
+                                </span>
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <p class="chart-empty">
+                No failed or unknown findings were reported.
+            </p>
+
+            {% endif %}
+
+        </section>
+
+        {% else %}
+
+        <section class="result-panel dashboard-empty">
+
+            <h2>No Active Assessment</h2>
+
+            <p>
+                Start a new scan or import an existing JSON
+                assessment to view your database security results.
+            </p>
+
+            <a href="{{ url_for('home') }}"
+               class="btn btn-primary">
+                New Assessment
+            </a>
+
+        </section>
+
+        {% endif %}
+
+    </main>
+
+</body>
+
+</html>

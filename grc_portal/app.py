@@ -7,6 +7,11 @@ from jsonschema.exceptions import ValidationError
 from services.validation_service import validate_findings
 from services.scanner_service import run_scan, ScannerError
 
+from services.assessment_service import (
+    save_assessment,
+    get_assessment
+)
+
 app = Flask(__name__)
 # Temporary session key for the local development prototype
 app.secret_key = secrets.token_hex(32)
@@ -20,6 +25,24 @@ def inject_csrf_token():
         session["csrf_token"] = secrets.token_hex(32)
 
     return {"csrf_token": session["csrf_token"]}
+
+def remember_assessment(data):
+    """Associate the current assessment with the browser session."""
+
+    assessment_id = save_assessment(
+        data,
+        session.get("assessment_id")
+    )
+
+    session["assessment_id"] = assessment_id
+
+
+def current_assessment():
+    """Retrieve the assessment associated with this session."""
+
+    return get_assessment(
+        session.get("assessment_id")
+    )
 
 
 def process_assessment(data):
@@ -65,6 +88,99 @@ def process_assessment(data):
 def home():
     return render_template("assessment.html")
 
+@app.route("/dashboard")
+def dashboard():
+
+    data = current_assessment()
+
+    if data is None:
+        return render_template("dashboard.html")
+
+    summary, findings = process_assessment(data)
+
+    total = summary["total"]
+
+    # Finding status distribution
+    status_items = [
+        ("Passed", summary["passed"], "pass"),
+        ("Failed", summary["failed"], "fail"),
+        ("Unknown", summary["unknown"], "unknown"),
+        ("Not Applicable", summary["not_applicable"], "na")
+    ]
+
+    status_distribution = []
+    status_ends = []
+    cumulative = 0
+
+    for label, count, css_class in status_items:
+
+        percentage = (count / total * 100) if total else 0
+
+        status_distribution.append({
+            "label": label,
+            "count": count,
+            "percentage": round(percentage, 1),
+            "css_class": css_class
+        })
+
+        cumulative += count
+
+        status_ends.append(
+            (cumulative / total * 100) if total else 0
+        )
+
+    # Failed findings grouped by proposed severity
+    severity_distribution = []
+
+    for severity in ("HIGH", "MEDIUM", "LOW"):
+
+        count = sum(
+            item["status"] == "FAIL"
+            and item["severity"] == severity
+            for item in findings
+        )
+
+        percentage = (
+            count / summary["failed"] * 100
+            if summary["failed"] else 0
+        )
+
+        severity_distribution.append({
+            "label": severity.title(),
+            "count": count,
+            "percentage": percentage,
+            "css_class": severity.lower()
+        })
+
+        # Findings requiring further review
+    attention_findings = [
+        item for item in findings
+        if item["status"] in ("FAIL", "UNKNOWN")
+    ]
+
+    severity_order = {
+        "HIGH": 0,
+        "MEDIUM": 1,
+        "LOW": 2
+    }
+
+    # Show confirmed failures before unknown findings
+    attention_findings.sort(
+        key=lambda item: (
+            0 if item["status"] == "FAIL" else 1,
+            severity_order.get(item["severity"], 3)
+        )
+    )
+
+    return render_template(
+        "dashboard.html",
+        summary=summary,
+        findings=findings,
+        status_distribution=status_distribution,
+        status_ends=status_ends,
+        severity_distribution=severity_distribution,
+        attention_findings=attention_findings
+    )
 
 @app.route("/import-assessment", methods=["POST"])
 def import_assessment():
@@ -92,6 +208,8 @@ def import_assessment():
 
         # Validate and process assessment
         summary, findings = process_assessment(data)
+
+        remember_assessment(data)
 
         return render_template(
             "assessment.html",
@@ -161,6 +279,8 @@ def start_scan():
 
         # Reuse existing assessment processing
         summary, findings = process_assessment(data)
+
+        remember_assessment(data)
 
         # Handle incomplete assessment
         if summary["run_status"] == "INCOMPLETE":
