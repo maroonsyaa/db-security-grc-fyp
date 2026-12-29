@@ -1,0 +1,517 @@
+{
+    "catalogue_version":  "1.0.1",
+    "rules":  [
+                  {
+                      "rule_id":  "PG-01",
+                      "platform":  "postgresql",
+                      "title":  "Connection logging",
+                      "cis_benchmark":  {
+                                            "name":  "CIS PostgreSQL 17",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  "3.1.20",
+                      "profile":  "L1",
+                      "assessment":  "Automated",
+                      "area":  "Logging and auditing",
+                      "query":  "SHOW log_connections",
+                      "expected":  "on",
+                      "comparator":  "equals",
+                      "severity":  "MEDIUM",
+                      "relation":  "CIS-based check",
+                      "implementation_status":  "ACTIVE",
+                      "source_status":  "Existing rule reference; scope not expanded"
+                  },
+                  {
+                      "rule_id":  "PG-02",
+                      "platform":  "postgresql",
+                      "title":  "TLS protocol floor",
+                      "cis_benchmark":  {
+                                            "name":  "CIS PostgreSQL 17",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  "6.9",
+                      "profile":  "L1",
+                      "assessment":  "Automated",
+                      "area":  "Encryption in transit and at rest",
+                      "query":  "SHOW ssl_min_protocol_version",
+                      "expected":  [
+                                       "TLSv1.2",
+                                       "TLSv1.3"
+                                   ],
+                      "comparator":  "in_list",
+                      "severity":  "MEDIUM",
+                      "relation":  "CIS-based check",
+                      "implementation_status":  "ACTIVE",
+                      "source_status":  "Existing rule reference; scope not expanded",
+                      "depends_on":  "PG-05",
+                      "coverage":  "Configured TLS minimum, not negotiated session TLS"
+                  },
+                  {
+                      "rule_id":  "PG-03",
+                      "platform":  "postgresql",
+                      "title":  "Superusers on the approved list",
+                      "cis_benchmark":  {
+                                            "name":  "CIS PostgreSQL 17",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  "4.3",
+                      "profile":  "L1",
+                      "assessment":  "Manual",
+                      "area":  "Privileges and access control",
+                      "query":  "\n        SELECT rolname\n        FROM pg_roles\n        WHERE rolsuper\n        ORDER BY rolname\n    ",
+                      "expected":  "Every superuser is on the approved list",
+                      "comparator":  "approved_list",
+                      "severity":  "HIGH",
+                      "relation":  "CIS-informed project rule",
+                      "implementation_status":  "ACTIVE",
+                      "source_status":  "Existing rule reference; scope not expanded"
+                  },
+                  {
+                      "rule_id":  "PG-04",
+                      "platform":  "postgresql",
+                      "title":  "Elevated non-superuser roles",
+                      "cis_benchmark":  {
+                                            "name":  "CIS PostgreSQL 17",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  "4.3",
+                      "profile":  "L1",
+                      "assessment":  "Manual",
+                      "area":  "Privileges and access control",
+                      "query":  "\n        SELECT rolname, rolcreaterole, rolcreatedb,\n               rolreplication, rolbypassrls\n        FROM pg_roles\n        WHERE NOT rolsuper\n          AND LEFT(rolname, 3) \u003c\u003e \u0027pg_\u0027\n          AND (rolcreaterole OR rolcreatedb\n               OR rolreplication OR rolbypassrls)\n        ORDER BY rolname\n    ",
+                      "expected":  "Every observed elevated role is on the approved list",
+                      "comparator":  "approved_list",
+                      "severity":  "HIGH",
+                      "relation":  "CIS-informed project rule",
+                      "implementation_status":  "ACTIVE",
+                      "source_status":  "Existing rule reference; scope not expanded"
+                  },
+                  {
+                      "rule_id":  "PG-05",
+                      "platform":  "postgresql",
+                      "title":  "TLS enabled",
+                      "cis_benchmark":  {
+                                            "name":  "CIS PostgreSQL 17",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  "6.8",
+                      "profile":  "L1",
+                      "assessment":  "Automated",
+                      "area":  "Encryption in transit and at rest",
+                      "query":  "SHOW ssl",
+                      "expected":  "on",
+                      "comparator":  "equals",
+                      "severity":  "HIGH",
+                      "relation":  "CIS-based check",
+                      "implementation_status":  "ACTIVE",
+                      "source_status":  "Existing rule reference; scope not expanded",
+                      "coverage":  "CIS 6.8 step 1 only (server TLS setting)"
+                  },
+                  {
+                      "rule_id":  "MY-01",
+                      "platform":  "mysql",
+                      "title":  "Anonymous accounts",
+                      "cis_benchmark":  {
+                                            "name":  "CIS Oracle MySQL Community Server 8.4",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  "7.7",
+                      "profile":  "L1",
+                      "assessment":  "Automated",
+                      "area":  "Authentication and accounts security",
+                      "query":  "SELECT COUNT(`User`) AS anonymous_account_count FROM mysql.user WHERE `User` = \u0027\u0027",
+                      "expected":  "0",
+                      "expected_display":  "0",
+                      "comparator":  "equals",
+                      "severity":  "HIGH",
+                      "relation":  "CIS-based check",
+                      "implementation_status":  "ACTIVE",
+                      "source_status":  "Existing rule reference; scope not expanded"
+                  },
+                  {
+                      "rule_id":  "MY-02",
+                      "platform":  "mysql",
+                      "title":  "Secure transport required",
+                      "cis_benchmark":  {
+                                            "name":  "CIS Oracle MySQL Community Server 8.4",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  "8.1",
+                      "profile":  "L1",
+                      "assessment":  "Automated",
+                      "area":  "Encryption in transit and at rest",
+                      "query":  "SHOW GLOBAL VARIABLES WHERE Variable_name = \u0027require_secure_transport\u0027",
+                      "expected":  [
+                                       "ON",
+                                       "1"
+                                   ],
+                      "expected_display":  "ON or 1",
+                      "comparator":  "in_list",
+                      "severity":  "HIGH",
+                      "relation":  "CIS-based check",
+                      "implementation_status":  "ACTIVE",
+                      "source_status":  "Existing rule reference; scope not expanded"
+                  },
+                  {
+                      "rule_id":  "MY-03",
+                      "platform":  "mysql",
+                      "title":  "Error log verbosity",
+                      "cis_benchmark":  {
+                                            "name":  "CIS Oracle MySQL Community Server 8.4",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  "6.3",
+                      "profile":  "L2",
+                      "assessment":  "Automated",
+                      "area":  "Logging and auditing",
+                      "query":  "SHOW GLOBAL VARIABLES WHERE Variable_name = \u0027log_error_verbosity\u0027",
+                      "expected":  "2",
+                      "expected_display":  "2",
+                      "comparator":  "equals",
+                      "severity":  "LOW",
+                      "relation":  "CIS-based check",
+                      "implementation_status":  "ACTIVE",
+                      "source_status":  "Existing rule reference; scope not expanded"
+                  },
+                  {
+                      "rule_id":  "PG-06",
+                      "platform":  "postgresql",
+                      "title":  "Disconnection logging",
+                      "area":  "Logging and auditing",
+                      "cis_benchmark":  {
+                                            "name":  "CIS PostgreSQL 17",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "PG-07",
+                      "platform":  "postgresql",
+                      "title":  "Statement logging",
+                      "area":  "Logging and auditing",
+                      "cis_benchmark":  {
+                                            "name":  "CIS PostgreSQL 17",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "PG-08",
+                      "platform":  "postgresql",
+                      "title":  "Password encryption setting",
+                      "area":  "Authentication and accounts security",
+                      "cis_benchmark":  {
+                                            "name":  "CIS PostgreSQL 17",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "PG-09",
+                      "platform":  "postgresql",
+                      "title":  "Login role connection limits",
+                      "area":  "Privileges and access control",
+                      "cis_benchmark":  {
+                                            "name":  "CIS PostgreSQL 17",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "PG-10",
+                      "platform":  "postgresql",
+                      "title":  "pgAudit configuration",
+                      "area":  "Logging and auditing",
+                      "cis_benchmark":  {
+                                            "name":  "CIS PostgreSQL 17",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "PG-11",
+                      "platform":  "postgresql",
+                      "title":  "Server version",
+                      "area":  "Patching and version management",
+                      "cis_benchmark":  {
+                                            "name":  "CIS PostgreSQL 17",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "PG-12",
+                      "platform":  "postgresql",
+                      "title":  "Archive configuration",
+                      "area":  "Backup and recovery configuration",
+                      "cis_benchmark":  {
+                                            "name":  "CIS PostgreSQL 17",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "MY-04",
+                      "platform":  "mysql",
+                      "title":  "Blank authentication credentials",
+                      "area":  "Authentication and accounts security",
+                      "cis_benchmark":  {
+                                            "name":  "CIS Oracle MySQL Community Server 8.4",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "MY-05",
+                      "platform":  "mysql",
+                      "title":  "Wildcard hosts",
+                      "area":  "Privileges and access control",
+                      "cis_benchmark":  {
+                                            "name":  "CIS Oracle MySQL Community Server 8.4",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "MY-06",
+                      "platform":  "mysql",
+                      "title":  "Authentication plugin policy",
+                      "area":  "Authentication and accounts security",
+                      "cis_benchmark":  {
+                                            "name":  "CIS Oracle MySQL Community Server 8.4",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "MY-07",
+                      "platform":  "mysql",
+                      "title":  "TLS protocol configuration",
+                      "area":  "Encryption in transit and at rest",
+                      "cis_benchmark":  {
+                                            "name":  "CIS Oracle MySQL Community Server 8.4",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "MY-08",
+                      "platform":  "mysql",
+                      "title":  "LOCAL INFILE configuration",
+                      "area":  "Configuration Hardening",
+                      "cis_benchmark":  {
+                                            "name":  "CIS Oracle MySQL Community Server 8.4",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "MY-09",
+                      "platform":  "mysql",
+                      "title":  "Secure file privilege",
+                      "area":  "Configuration Hardening",
+                      "cis_benchmark":  {
+                                            "name":  "CIS Oracle MySQL Community Server 8.4",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "MY-10",
+                      "platform":  "mysql",
+                      "title":  "Error log destination",
+                      "area":  "Logging and auditing",
+                      "cis_benchmark":  {
+                                            "name":  "CIS Oracle MySQL Community Server 8.4",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "MY-11",
+                      "platform":  "mysql",
+                      "title":  "At-rest encryption configuration",
+                      "area":  "Encryption in transit and at rest",
+                      "cis_benchmark":  {
+                                            "name":  "CIS Oracle MySQL Community Server 8.4",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "MY-12",
+                      "platform":  "mysql",
+                      "title":  "Approved SUPER privilege holders",
+                      "area":  "Privileges and access control",
+                      "cis_benchmark":  {
+                                            "name":  "CIS Oracle MySQL Community Server 8.4",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  },
+                  {
+                      "rule_id":  "MY-13",
+                      "platform":  "mysql",
+                      "title":  "Server version",
+                      "area":  "Patching and version management",
+                      "cis_benchmark":  {
+                                            "name":  "CIS Oracle MySQL Community Server 8.4",
+                                            "version":  "1.1.0"
+                                        },
+                      "cis_item":  null,
+                      "profile":  null,
+                      "assessment":  null,
+                      "query":  null,
+                      "expected":  null,
+                      "comparator":  null,
+                      "severity":  null,
+                      "relation":  null,
+                      "implementation_status":  "PLANNED",
+                      "source_status":  "Pending exact benchmark audit, applicability and privilege verification"
+                  }
+              ]
+}

@@ -1,0 +1,4 @@
+{
+  "version": "v1",
+  "approved_roles": ["postgres"]
+}
