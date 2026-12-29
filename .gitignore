@@ -218,3 +218,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Locally generated database assessment reports
+/shared_data/postgresql_findings_*.json
+/shared_data/mysql_findings_*.json
+/shared_data/mysql_evidence_*.json

@@ -70,11 +70,96 @@
                     <span class="tag">MySQL 8.4</span>
                 </div>
 
-                <button type="button"
-                        class="btn btn-primary"
-                        disabled>
-                    Start New Scan
-                </button>
+                <form action="{{ url_for('start_scan') }}"
+                    method="POST"
+                    class="scan-form">
+
+                    <input type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token }}">
+
+                    <div class="form-group">
+                        <label for="target_name">Target Name</label>
+
+                        <input type="text"
+                            id="target_name"
+                            name="target_name"
+                            class="form-control"
+                            placeholder="e.g. PG-Bat-Lab"
+                            maxlength="64"
+                            pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}"
+                            required>
+
+                        <small class="field-hint">
+                            Use letters, numbers, hyphens or underscores.
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="platform">Database Platform</label>
+
+                        <select id="platform"
+                                name="platform"
+                                class="form-control"
+                                required>
+
+                            <option value="postgresql">
+                                PostgreSQL 17
+                            </option>
+
+                            <option value="mysql">
+                                MySQL 8.4
+                            </option>
+
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="level">Assessment Profile</label>
+
+                        <select id="level"
+                                name="level"
+                                class="form-control"
+                                required>
+
+                            <option value="1">Level 1</option>
+                            <option value="2" disabled>Level 2</option>
+
+                        </select>
+
+                        <small id="profile-hint" class="field-hint">
+                            PostgreSQL currently supports Level 1 only.
+                        </small>
+                    </div>
+
+                    <div class="connection-notice">
+                        <strong>Connection Configuration</strong>
+
+                        <p>
+                            Uses database connection credentials configured
+                            in the local .env file.
+                        </p>
+                    </div>
+
+                    <label class="authorization-check">
+
+                        <input type="checkbox"
+                            name="authorized"
+                            value="yes"
+                            required>
+
+                        <span>
+                            I confirm that I am authorised to assess
+                            this database.
+                        </span>
+
+                    </label>
+
+                    <button type="submit" class="btn btn-primary">
+                        Start New Scan
+                    </button>
+
+                </form>
 
             </section>
 
@@ -312,6 +397,9 @@
         </div>
 
     </main>
+
+    <script src="{{ url_for('static', filename='js/assessment.js') }}">
+    </script>
 
 </body>
 </html>
